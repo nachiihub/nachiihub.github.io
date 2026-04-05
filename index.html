@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobBuddy – AI Job Application Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #25355a;
+    --navy-light: #2e4170;
+    --blue: #3b6bc4;
+    --blue-mid: #4a7dd9;
+    --blue-light: #e8f0fb;
+    --accent: #5b8dee;
+    --green: #27ae60;
+    --green-dark: #1e8a4a;
+    --text-dark: #1a2340;
+    --text-mid: #4a5568;
+    --text-soft: #718096;
+    --border: #dde4f0;
+    --bg: #f4f6fb;
+    --white: #ffffff;
+    --shadow: 0 2px 12px rgba(37,53,90,0.10);
+    --shadow-lg: 0 8px 32px rgba(37,53,90,0.14);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── CLNX TOP BRANDING BAR ── */
+  .clnx-branding {
+    background: #444;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 60px;
+    flex-shrink: 0;
+  }
+  .clnx-branding .logo-area { display: flex; align-items: center; gap: 14px; }
+  .clnx-logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+  .clnx-logo-text .uoft-line { font-size: .65rem; color: rgba(255,255,255,.65); letter-spacing: .5px; text-transform: uppercase; font-weight: 500; }
+  .clnx-logo-text .ccln-line { font-size: 1.05rem; color: #fff; font-weight: 700; letter-spacing: .2px; }
+  .clnx-logo-text .em-line { font-size: .72rem; color: rgba(255,255,255,.6); font-style: italic; }
+
+  /* ── CLNX TAB NAV ── */
+  .clnx-tabs {
+    background: var(--navy);
+    display: flex; align-items: stretch;
+    padding: 0 12px;
+    overflow-x: auto; flex-shrink: 0;
+    scrollbar-width: none;
+    border-bottom: 2px solid rgba(255,255,255,.08);
+  }
+  .clnx-tabs::-webkit-scrollbar { display: none; }
+  .clnx-tab {
+    display: flex; align-items: center;
+    padding: 0 14px; height: 40px;
+    color: rgba(255,255,255,.72);
+    font-size: .72rem; font-weight: 500; letter-spacing: .4px; text-transform: uppercase;
+    white-space: nowrap; cursor: pointer; text-decoration: none;
+    border-bottom: 3px solid transparent;
+    transition: color .15s, border-color .15s; flex-shrink: 0;
+  }
+  .clnx-tab:hover { color: #fff; }
+  .clnx-tab.active { color: #fff; border-bottom-color: #f5a623; font-weight: 700; }
+
+  /* ── LAYOUT ── */
+  .layout { display: flex; flex: 1; min-height: 0; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 224px; flex-shrink: 0;
+    background: var(--navy);
+    padding: 24px 0 16px;
+    display: flex; flex-direction: column;
+  }
+  .sidebar__user { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 12px; }
+  .sidebar__user strong { color: #fff; font-size: 1rem; font-weight: 600; display: block; }
+  .sidebar__item {
+    padding: 10px 20px; color: rgba(255,255,255,.72); font-size: .82rem; font-weight: 500;
+    cursor: pointer; border-left: 3px solid transparent;
+    transition: all .15s; display: flex; align-items: center; gap: 8px; text-decoration: none;
+  }
+  .sidebar__item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .sidebar__item.active { background: var(--blue); color: #fff; border-left-color: #8aaee8; font-weight: 600; }
+  .sidebar__section { font-size: .65rem; letter-spacing: .9px; text-transform: uppercase; color: rgba(255,255,255,.38); padding: 16px 20px 6px; font-weight: 600; }
+  .sidebar__sub {
+    padding: 8px 20px 8px 32px; color: rgba(255,255,255,.6); font-size: .78rem;
+    cursor: pointer; border-left: 3px solid transparent;
+    display: flex; align-items: center; gap: 6px; text-decoration: none; transition: all .15s;
+  }
+  .sidebar__sub:hover { color: #fff; background: rgba(255,255,255,.05); }
+  .sidebar__sub.active { color: #fff; border-left-color: #8aaee8; background: rgba(255,255,255,.08); }
+
+  /* ── MAIN ── */
+  .main { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--white); border-radius: 12px;
+    box-shadow: var(--shadow); padding: 18px 24px;
+    margin-bottom: 22px;
+  }
+  .pb-step {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; position: relative; flex: 1;
+  }
+  .pb-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: calc(50% + 18px);
+    right: calc(-50% + 18px);
+    height: 2px;
+    background: #d1d8e8;
+    z-index: 0;
+    transition: background .5s ease;
+  }
+  .pb-step.completed:not(:last-child)::after { background: var(--green); }
+  .pb-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #e5eaf4; border: 2px solid #c8d2e8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .82rem; font-weight: 700; color: #8a96b0;
+    z-index: 1; position: relative;
+    transition: background .35s, border-color .35s, color .35s, box-shadow .35s;
+  }
+  .pb-step.active .pb-circle {
+    background: var(--blue); border-color: var(--blue); color: #fff;
+    box-shadow: 0 0 0 4px rgba(59,107,196,.18);
+  }
+  .pb-step.completed .pb-circle {
+    background: var(--green); border-color: var(--green); color: #fff;
+  }
+  .pb-label { font-size: .72rem; font-weight: 500; color: #8a96b0; letter-spacing: .3px; text-align: center; transition: color .3s; }
+  .pb-step.active .pb-label { color: var(--blue); font-weight: 700; }
+  .pb-step.completed .pb-label { color: var(--green); font-weight: 600; }
+
+  /* ── JOBBUDDY HEADER ── */
+  .jb-header {
+    background: linear-gradient(135deg, var(--blue) 0%, #2a5ab5 100%);
+    border-radius: 14px 14px 0 0; padding: 18px 26px;
+    display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-lg);
+  }
+  .jb-robot {
+    width: 52px; height: 52px; background: rgba(255,255,255,.18); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; flex-shrink: 0; border: 2px solid rgba(255,255,255,.3);
+  }
+  .jb-header-text h1 { font-family: 'DM Serif Display', serif; color: #fff; font-size: 1.5rem; line-height: 1.2; }
+  .jb-header-text p { color: rgba(255,255,255,.78); font-size: .85rem; margin-top: 2px; }
+
+  /* ── CARD ── */
+  .card { background: var(--white); border-radius: 0 0 14px 14px; box-shadow: var(--shadow-lg); overflow: hidden; }
+  .section { padding: 26px 28px; border-bottom: 1px solid var(--border); }
+  .section:last-child { border-bottom: none; }
+  .section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .section-title__icon {
+    width: 36px; height: 36px; background: var(--blue-light); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 1rem;
+  }
+  .section-title h2 { font-size: 1.08rem; font-weight: 700; color: var(--text-dark); }
+  .check-badge {
+    margin-left: auto; width: 24px; height: 24px; background: var(--green);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: .8rem;
+  }
+
+  .greeting { font-size: .95rem; color: var(--text-mid); margin-bottom: 18px; line-height: 1.55; }
+  .greeting strong { color: var(--text-dark); }
+  .meta-strip {
+    display: flex; flex-wrap: wrap; gap: 0;
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 20px;
+  }
+  .meta-item {
+    flex: 1; min-width: 140px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 8px;
+    border-right: 1px solid var(--border); font-size: .82rem; font-weight: 500;
+  }
+  .meta-item:last-child { border-right: none; }
+  .meta-item .mi-icon { font-size: 1rem; color: var(--blue); }
+  .meta-item span { color: var(--text-dark); }
+  .desc-block { margin-bottom: 16px; }
+  .desc-block p { font-size: .88rem; color: var(--text-mid); line-height: 1.65; margin-bottom: 14px; }
+  .desc-block ul { padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .desc-block li { display: flex; align-items: flex-start; gap: 10px; font-size: .88rem; color: var(--text-mid); line-height: 1.55; }
+  .bullet-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 6px; }
+  .field-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .7px; color: var(--text-soft); font-weight: 600; margin-bottom: 4px; }
+  .field-value { font-size: .88rem; color: var(--text-dark); font-weight: 500; }
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; margin-top: 18px; }
+  .info-cell { background: var(--bg); border-radius: 8px; padding: 12px 14px; }
+  .qual-label {
+    display: inline-block; background: #fff3e0; color: #b45309;
+    font-size: .72rem; font-weight: 700; padding: 2px 8px;
+    border-radius: 4px; letter-spacing: .5px; margin-bottom: 8px; text-transform: uppercase;
+  }
+  .comp-highlight {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f0fdf4; color: #166534; border: 1px solid #86efac;
+    border-radius: 8px; padding: 6px 12px; font-size: .82rem; font-weight: 600; margin-top: 8px;
+  }
+  .cta-prompt { font-size: .92rem; color: var(--text-dark); font-weight: 600; margin-bottom: 16px; }
+
+  /* ── UPLOAD BUTTONS ── */
+  .upload-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+  .upload-btn {
+    flex: 1; min-width: 130px; background: var(--white);
+    border: 2px solid var(--border); border-radius: 10px;
+    padding: 18px 12px 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s;
+    font-family: 'DM Sans', sans-serif; font-size: .82rem; font-weight: 600; color: var(--blue);
+  }
+  .upload-btn:hover { border-color: var(--blue); box-shadow: 0 2px 12px rgba(59,107,196,.15); background: var(--blue-light); }
+  .upload-btn .up-icon {
+    width: 40px; height: 40px; background: var(--blue-light); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: var(--blue);
+    transition: background .2s;
+  }
+  .upload-btn:hover .up-icon { background: var(--blue); color: #fff; }
+  .upload-btn.uploaded { border-color: var(--green); background: #f0fdf4; color: var(--green); }
+  .upload-btn.uploaded .up-icon { background: #dcfce7; color: var(--green); }
+  .not-sure-btn {
+    flex: 1; min-width: 130px; background: var(--white);
+    border: 2px solid var(--border); border-radius: 10px;
+    padding: 18px 16px 14px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: .82rem; font-weight: 600; color: var(--text-mid);
+    transition: border-color .2s, color .2s;
+  }
+  .not-sure-btn:hover { border-color: var(--text-mid); color: var(--text-dark); }
+
+  /* ── QUESTIONNAIRE ── */
+  .questionnaire-section {
+    max-height: 0; overflow: hidden;
+    transition: max-height .6s cubic-bezier(.4,0,.2,1), opacity .45s ease;
+    opacity: 0;
+  }
+  .questionnaire-section.open { max-height: 1400px; opacity: 1; }
+  .questionnaire-inner { padding: 26px 28px; border-top: 1px solid var(--border); }
+  .q-bot-note {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--blue-light); border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 22px;
+  }
+  .q-bot-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 2px; }
+  .q-bot-text { font-size: .85rem; color: var(--navy); line-height: 1.5; flex: 1; }
+  .q-counter { display: inline-block; background: var(--blue); color: #fff; border-radius: 20px; padding: 2px 10px; font-size: .72rem; font-weight: 700; margin-top: 6px; }
+  .q-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .q-grid .full { grid-column: 1 / -1; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--text-soft); }
+  .form-label .req { color: #e53e3e; margin-left: 2px; }
+  .form-label .opt { color: var(--text-soft); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: .7rem; }
+  .form-input, .form-select {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: .88rem; color: var(--text-dark);
+    background: var(--white);
+    transition: border-color .2s, box-shadow .2s; outline: none; appearance: none;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(59,107,196,.12); }
+  .form-input.valid { border-color: var(--green); }
+  .form-select-wrap { position: relative; }
+  .form-select-wrap::after { content: '▾'; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-soft); pointer-events: none; font-size: .9rem; }
+  .form-select { padding-right: 32px; cursor: pointer; }
+
+  /* ── SUBMIT SECTION ── */
+  .submit-section {
+    max-height: 0; overflow: hidden;
+    transition: max-height .55s cubic-bezier(.4,0,.2,1), opacity .4s ease;
+    opacity: 0;
+  }
+  .submit-section.open { max-height: 400px; opacity: 1; }
+  .submit-inner { padding: 32px 28px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .submit-summary { text-align: center; font-size: .9rem; color: var(--text-mid); line-height: 1.6; max-width: 460px; }
+  .submit-summary strong { color: var(--text-dark); display: block; font-size: 1.05rem; margin-bottom: 4px; }
+
+  .btn-submit-final {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; max-width: 400px;
+    padding: 17px 36px;
+    background: linear-gradient(135deg, #e85d04 0%, #c1121f 100%);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.08rem; font-weight: 800; letter-spacing: .5px;
+    border: none; border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(193,18,31,.36), 0 2px 8px rgba(193,18,31,.2);
+    transition: transform .18s, box-shadow .18s;
+    position: relative; overflow: hidden;
+    text-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+  .btn-submit-final::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(160deg, rgba(255,255,255,.18) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .btn-submit-final:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 32px rgba(193,18,31,.46), 0 4px 14px rgba(193,18,31,.26);
+  }
+  .btn-submit-final:active { transform: translateY(0); }
+  .submit-icon { font-size: 1.4rem; }
+
+  /* ── SUCCESS BANNER ── */
+  .success-banner {
+    display: none; flex-direction: column; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+    border: 1.5px solid #86efac; border-radius: 12px;
+    padding: 28px 32px; text-align: center; margin: 0 28px 28px;
+    animation: popIn .45s cubic-bezier(.34,1.4,.64,1);
+  }
+  .success-banner.visible { display: flex; }
+  @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-icon { font-size: 2.8rem; }
+  .success-title { font-size: 1.2rem; font-weight: 800; color: #166534; }
+  .success-sub { font-size: .88rem; color: #15803d; opacity: .85; }
+
+  /* ── MSG ROW ── */
+  .msg-row {
+    display: flex; align-items: center; gap: 10px;
+    border-top: 1px solid var(--border); padding: 14px 28px; background: var(--white);
+  }
+  .msg-input { flex: 1; border: none; outline: none; font-family: 'DM Sans', sans-serif; font-size: .9rem; color: var(--text-mid); background: transparent; }
+  .msg-actions { display: flex; gap: 8px; }
+  .msg-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--blue-light); color: var(--blue); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+  .msg-btn:hover { background: var(--blue); color: #fff; }
+  .msg-btn.send { background: var(--blue); color: #fff; }
+  .msg-btn.send:hover { background: var(--navy); }
+
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .main { padding: 16px; }
+    .clnx-tabs { display: none; }
+    .q-grid { grid-template-columns: 1fr; }
+    .q-grid .full { grid-column: 1; }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; z-index: 999; background: rgba(20,32,60,.45); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--white); border-radius: 16px; box-shadow: 0 20px 60px rgba(20,32,60,.22), 0 4px 16px rgba(20,32,60,.10); width: 420px; max-width: 94vw; padding: 28px; transform: translateY(18px) scale(.97); transition: transform .25s cubic-bezier(.34,1.4,.64,1), opacity .22s ease; opacity: 0; }
+  .modal-overlay.open .modal { transform: translateY(0) scale(1); opacity: 1; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .modal-header-left { display: flex; align-items: center; gap: 12px; }
+  .modal-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+  .modal-title { font-size: 1.02rem; font-weight: 700; color: var(--text-dark); }
+  .modal-subtitle { font-size: .75rem; color: var(--text-soft); margin-top: 1px; }
+  .modal-close { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--bg); color: var(--text-soft); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+  .modal-close:hover { background: #fee2e2; color: #dc2626; }
+  .drop-zone { border: 2.5px dashed var(--border); border-radius: 12px; padding: 36px 20px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; position: relative; background: var(--bg); }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--blue); background: var(--blue-light); }
+  .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .drop-icon { font-size: 2.2rem; margin-bottom: 10px; display: block; transition: transform .2s; }
+  .drop-zone:hover .drop-icon, .drop-zone.drag-over .drop-icon { transform: translateY(-4px); }
+  .drop-main { font-size: .9rem; font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+  .drop-main span { color: var(--blue); text-decoration: underline; }
+  .drop-hint { font-size: .75rem; color: var(--text-soft); }
+  .file-preview { display: none; align-items: center; gap: 12px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+  .file-preview.visible { display: flex; }
+  .file-thumb { width: 38px; height: 38px; border-radius: 8px; background: #fee2e2; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .file-info { flex: 1; min-width: 0; }
+  .file-name { font-size: .82rem; font-weight: 600; color: var(--text-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-size { font-size: .72rem; color: var(--text-soft); }
+  .file-remove { border: none; background: none; cursor: pointer; color: var(--text-soft); font-size: 1rem; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background .15s, color .15s; }
+  .file-remove:hover { background: #fee2e2; color: #dc2626; }
+  .modal-footer { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel { flex: 1; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--white); color: var(--text-mid); font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
+  .btn-cancel:hover { background: var(--bg); border-color: var(--text-soft); }
+  .btn-upload { flex: 2; padding: 10px; border: none; border-radius: 8px; background: var(--blue); color: #fff; font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 700; cursor: pointer; transition: background .15s, opacity .15s; opacity: .45; pointer-events: none; }
+  .btn-upload.ready { opacity: 1; pointer-events: all; }
+  .btn-upload.ready:hover { background: var(--navy); }
+
+  /* ── POSTING HEADER CARD ── */
+  .posting-header-card {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+    overflow: hidden;
+  }
+  .posting-header-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px 22px 14px;
+    background: #f8faff;
+    border-bottom: 1px solid var(--border);
+  }
+  .posting-robot-icon {
+    font-size: 2.4rem;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #dde8fb, #c6d8f7);
+    border-radius: 50%;
+    width: 56px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #b3caf0;
+  }
+  .posting-title-block { flex: 1; min-width: 0; }
+  .posting-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .posting-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.35rem;
+    color: var(--text-dark);
+    line-height: 1.2;
+    font-weight: 400;
+  }
+  .posting-id {
+    font-family: 'DM Sans', sans-serif;
+    font-size: .85rem;
+    color: var(--text-soft);
+    font-weight: 500;
+  }
+  .posting-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .posting-meta-item { font-size: .82rem; color: var(--text-mid); font-weight: 500; }
+  .posting-meta-sep { color: #b0bcd4; font-size: .8rem; }
+
+  .btn-start-application {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .92rem; font-weight: 800; letter-spacing: .3px;
+    padding: 10px 22px;
+    border: none; border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 3px 14px rgba(39,174,96,.36), 0 1px 4px rgba(39,174,96,.2);
+    transition: transform .15s, box-shadow .15s, background .15s;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .btn-start-application:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(39,174,96,.46), 0 2px 8px rgba(39,174,96,.26);
+    background: linear-gradient(135deg, #34d978, #2ecc71);
+  }
+  .btn-start-application:active { transform: translateY(0); }
+  .btn-start-application.started {
+    background: linear-gradient(135deg, #718096, #4a5568);
+    box-shadow: none; cursor: default; transform: none; pointer-events: none;
+  }
+
+  .posting-deadline-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 22px;
+    background: #fff8f5;
+    border-top: 1px solid #fde8df;
+  }
+  .deadline-icon { font-size: 1rem; color: #c0392b; }
+  .deadline-text { font-size: .82rem; color: var(--text-mid); }
+  .deadline-text strong { color: #c0392b; }
+  .deadline-remaining {
+    font-size: .75rem; font-weight: 700;
+    background: #fee2d5; color: #c0392b;
+    border-radius: 20px; padding: 2px 10px; margin-left: 4px;
+  }
+
+  /* ── APPLICATION FLOW REVEAL ── */
+  .application-flow-hidden {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height .8s cubic-bezier(.4,0,.2,1), opacity .5s ease;
+  }
+  .application-flow-hidden.revealed {
+    max-height: 9000px;
+    opacity: 1;
+  }
+
+  /* ── CHAT BAR ── */
+  .chat-bar {
+    background: var(--white);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    margin-top: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .chat-bar-inner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+  }
+  .chat-bar-robot { font-size: 1.4rem; flex-shrink: 0; }
+  .chat-bar-input {
+    flex: 1; border: none; outline: none;
+    font-family: 'DM Sans', sans-serif; font-size: .92rem;
+    color: var(--text-dark); background: transparent;
+  }
+  .chat-bar-input::placeholder { color: var(--text-soft); }
+  .chat-bar-send {
+    width: 38px; height: 38px; border-radius: 50%; border: none;
+    background: var(--blue); color: #fff;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background .15s, transform .15s;
+  }
+  .chat-bar-send:hover { background: var(--navy); transform: scale(1.08); }
+  .chat-suggestions {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    padding: 0 16px 12px;
+  }
+  .chat-suggestion {
+    background: var(--blue-light); color: var(--blue);
+    font-size: .75rem; font-weight: 600;
+    border-radius: 20px; padding: 5px 12px;
+    cursor: pointer; transition: background .15s, color .15s;
+    border: 1px solid #c5d8f5;
+    white-space: nowrap;
+  }
+  .chat-suggestion:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+  /* ── CHAT POPUP ── */
+  .chat-popup-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(20,32,60,.4); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s ease;
+  }
+  .chat-popup-overlay.open { opacity: 1; pointer-events: all; }
+  .chat-popup {
+    background: var(--white); border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(20,32,60,.22), 0 4px 16px rgba(20,32,60,.1);
+    width: 480px; max-width: 94vw; max-height: 88vh;
+    display: flex; flex-direction: column;
+    transform: translateY(20px) scale(.96); opacity: 0;
+    transition: transform .28s cubic-bezier(.34,1.4,.64,1), opacity .22s ease;
+    overflow: hidden;
+  }
+  .chat-popup-overlay.open .chat-popup { transform: translateY(0) scale(1); opacity: 1; }
+
+  .chat-popup-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 20px 16px;
+    background: linear-gradient(135deg, var(--blue) 0%, #2a5ab5 100%);
+    flex-shrink: 0;
+  }
+  .chat-popup-avatar {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem; flex-shrink: 0;
+  }
+  .chat-popup-title-block { flex: 1; }
+  .chat-popup-title { font-family: 'DM Serif Display', serif; color: #fff; font-size: 1.1rem; }
+  .chat-popup-subtitle { color: rgba(255,255,255,.75); font-size: .75rem; margin-top: 1px; }
+  .chat-popup-close {
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,.18); color: #fff;
+    cursor: pointer; font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s;
+  }
+  .chat-popup-close:hover { background: rgba(255,255,255,.32); }
+
+  .chat-popup-body {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 14px;
+    min-height: 160px;
+  }
+
+  /* Chat bubbles */
+  .chat-bubble-wrap { display: flex; gap: 10px; align-items: flex-start; }
+  .chat-bubble-wrap.user { flex-direction: row-reverse; }
+  .bubble-avatar {
+    width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+    background: var(--blue-light); display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; margin-top: 2px;
+  }
+  .chat-bubble-wrap.user .bubble-avatar { background: #e0e7f5; }
+  .chat-bubble {
+    max-width: 78%; padding: 11px 15px; border-radius: 16px;
+    font-size: .86rem; line-height: 1.55; color: var(--text-dark);
+    background: var(--bg); border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+  .chat-bubble-wrap.user .chat-bubble {
+    background: var(--blue); color: #fff; border-color: var(--blue);
+    border-bottom-left-radius: 16px; border-bottom-right-radius: 4px;
+    text-align: right;
+  }
+  .chat-bubble strong { display: block; margin-bottom: 4px; font-size: .9rem; }
+  .chat-bubble ul { padding-left: 16px; margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+  .chat-bubble li { font-size: .84rem; }
+  .chat-bubble .bubble-tag {
+    display: inline-block; background: var(--blue-light); color: var(--blue);
+    font-size: .72rem; font-weight: 700; border-radius: 4px; padding: 1px 7px; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: .4px;
+  }
+
+  /* Typing indicator */
+  .typing-bubble { display: flex; gap: 5px; align-items: center; padding: 12px 16px; }
+  .typing-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--text-soft);
+    animation: typingBounce 1.2s ease-in-out infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: .2s; }
+  .typing-dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes typingBounce { 0%,60%,100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  .chat-popup-footer {
+    padding: 12px 20px 16px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .chat-popup-suggestions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .popup-suggestion {
+    background: var(--blue-light); color: var(--blue);
+    font-size: .75rem; font-weight: 600;
+    border-radius: 20px; padding: 5px 12px;
+    cursor: pointer; transition: background .15s, color .15s;
+    border: 1px solid #c5d8f5;
+  }
+  .popup-suggestion:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- ── CLNX BRANDING BAR ── -->
+<div class="clnx-branding">
+  <div class="logo-area">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="4" fill="#002a5c"/><text x="18" y="26" text-anchor="middle" font-size="20" fill="white">🎓</text></svg>
+    <div class="clnx-logo-text">
+      <span class="uoft-line">University of Toronto</span>
+      <span class="ccln-line">Career &amp; Co-Curricular Learning Network</span>
+      <span class="em-line">Experience Matters</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── CLNX TAB NAV ── -->
+<nav class="clnx-tabs">
+  <a class="clnx-tab" href="#">Overview</a>
+  <a class="clnx-tab" href="#">Experiential Record</a>
+  <a class="clnx-tab" href="#">My Documents</a>
+  <a class="clnx-tab" href="#">My Applications</a>
+  <a class="clnx-tab" href="#">My Interviews</a>
+  <a class="clnx-tab" href="#">My Appointments</a>
+  <a class="clnx-tab" href="#">My Events</a>
+  <a class="clnx-tab" href="#">My Programs</a>
+  <a class="clnx-tab" href="#">Outcome Campus Connect</a>
+</nav>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar__user"><strong>Henry Tuong Le</strong></div>
+    <a class="sidebar__item" href="#">📋 Dashboard</a>
+    <a class="sidebar__item" href="#">📅 Appointments</a>
+    <a class="sidebar__item" href="#">🏅 Co-Curricular Record</a>
+    <a class="sidebar__item" href="#">🎪 Events &amp; Workshops</a>
+    <a class="sidebar__item" href="#">🌱 Experiential Learning</a>
+    <div class="sidebar__section">Jobs &amp; Recruitment</div>
+    <a class="sidebar__item" href="#">🔍 Job Search Overview</a>
+    <a class="sidebar__item" href="#">📚 Work Study</a>
+    <a class="sidebar__item" href="#">🏛 On-Campus Jobs</a>
+    <a class="sidebar__item active" href="#">🌐 Off-Campus Jobs</a>
+    <a class="sidebar__sub active" href="#">Off-Campus Jobs Documents</a>
+    <a class="sidebar__sub" href="#">Off-Campus Job Applications</a>
+    <a class="sidebar__item" href="#">📌 Casual Job Board</a>
+    <a class="sidebar__item" href="#">🤝 Recruitment</a>
+    <a class="sidebar__item" href="#">🙋 Volunteer Postings</a>
+    <div class="sidebar__section">Other</div>
+    <a class="sidebar__item" href="#">🎓 Programs</a>
+    <a class="sidebar__item" href="#">📖 Student Resources</a>
+    <a class="sidebar__item" href="#">🛒 St. George Online Store</a>
+    <a class="sidebar__item" href="#">🚪 Logout</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── JOB POSTING HEADER CARD ── -->
+    <div class="posting-header-card">
+      <div class="posting-header-top">
+        <div class="posting-robot-icon">🤖</div>
+        <div class="posting-title-block">
+          <div class="posting-title-row">
+            <h1 class="posting-title">Pharmacy Manager <span class="posting-id">#263769</span></h1>
+            <button class="btn-start-application" id="btn-start-app" onclick="startApplication()">
+              Start Application &nbsp;›
+            </button>
+          </div>
+          <div class="posting-meta-row">
+            <span class="posting-meta-item">LMC Healthcare – Head Office</span>
+            <span class="posting-meta-sep">|</span>
+            <span class="posting-meta-item">London, Ontario</span>
+            <span class="posting-meta-sep">|</span>
+            <span class="posting-meta-item">Full Time Immediate</span>
+          </div>
+        </div>
+      </div>
+      <div class="posting-deadline-row">
+        <span class="deadline-icon">⏱</span>
+        <span class="deadline-text">Application Deadline: <strong>June 26, 2025</strong></span>
+        <span class="deadline-remaining">98 days remaining</span>
+      </div>
+    </div>
+
+    <!-- ── JOB INFO CARD (always visible) ── -->
+    <div class="jb-header">
+      <div class="jb-robot">🤖</div>
+      <div class="jb-header-text">
+        <h1>JobBuddy</h1>
+        <p>AI Job Application Assistant</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section">
+        <div class="section-title">
+          <div class="section-title__icon">📋</div>
+          <h2>Job information</h2>
+          <div class="check-badge">✓</div>
+        </div>
+        <p class="greeting">Hi <strong>Henry</strong>! Here's the job information for the <strong>Pharmacy Manager</strong> position at <strong>LMC Healthcare</strong> in <strong>London, Ontario</strong>:</p>
+        <div class="meta-strip">
+          <div class="meta-item"><span class="mi-icon">💼</span><span><strong>Pharmacy Manager</strong></span></div>
+          <div class="meta-item"><span class="mi-icon">🏢</span><span>LMC Healthcare</span></div>
+          <div class="meta-item"><span class="mi-icon">📍</span><span>London, Ontario</span></div>
+          <div class="meta-item"><span class="mi-icon">⏰</span><span>Full Time Immediate</span></div>
+        </div>
+        <div class="desc-block">
+          <p>LMC Pharmacy is a consultation-based pharmacy specializing in diabetes training, education and comprehensive medication assessments, co-located in LMC Healthcare clinics — Canada's largest specialist care provider in diabetes, endocrinology &amp; metabolism.</p>
+          <p>The progressive team is looking for a Pharmacy Manager to join on a <strong>permanent, full-time</strong> basis at the LMC London location.</p>
+          <div class="qual-label">What You'll Do</div>
+          <ul>
+            <li><span class="bullet-dot"></span><span>Oversee daily pharmacy operations while providing diabetes counseling, training, education, and medication assessments</span></li>
+            <li><span class="bullet-dot"></span><span>Ensure compliance with company policies and provincial/federal pharmacy regulations as Designated Manager with OCP</span></li>
+            <li><span class="bullet-dot"></span><span>Manage and train pharmacy staff including pharmacists, assistants, and students</span></li>
+            <li><span class="bullet-dot"></span><span>Collaborate with endocrinologists and colleagues to provide best-in-class patient care</span></li>
+            <li><span class="bullet-dot"></span><span>Stay current with diabetes guidelines and evidence-based best practices</span></li>
+          </ul>
+        </div>
+        <div style="margin-top:18px">
+          <div class="qual-label">Qualifications</div>
+          <ul class="desc-block">
+            <li><span class="bullet-dot"></span><span>OCP Part A licensed pharmacist in good standing</span></li>
+            <li><span class="bullet-dot"></span><span>OCP Injection Certification — current certification and first aid</span></li>
+            <li><span class="bullet-dot"></span><span>2–5 years of Ontario pharmacy practice and diabetes education experience preferred</span></li>
+            <li><span class="bullet-dot"></span><span>Certified Diabetes Educator (CDE) certification preferred</span></li>
+            <li><span class="bullet-dot"></span><span>Previous management and retail pharmacy experience required</span></li>
+            <li><span class="bullet-dot"></span><span>Kroll proficiency and EMR experience an asset</span></li>
+          </ul>
+        </div>
+        <div class="info-grid">
+          <div class="info-cell"><div class="field-label">Job Type</div><div class="field-value">Full Time Immediate</div></div>
+          <div class="info-cell"><div class="field-label">Contract</div><div class="field-value">Permanent · 1 Position</div></div>
+          <div class="info-cell"><div class="field-label">Degree Required</div><div class="field-value">Any Degree</div></div>
+          <div class="info-cell"><div class="field-label">Occupation</div><div class="field-value">Medical, Healthcare &amp; Wellness</div></div>
+          <div class="info-cell"><div class="field-label">Province</div><div class="field-value">Ontario, Canada</div></div>
+          <div class="info-cell"><div class="field-label">Posting Status</div><div class="field-value" style="color:var(--green);font-weight:700;">✓ Approved</div></div>
+        </div>
+        <div class="comp-highlight">💰 Compensation: $90,000 – $120,000 / year</div>
+      </div>
+    </div><!-- /job info card -->
+
+    <!-- ── APPLICATION FLOW (hidden until Start Application clicked) ── -->
+    <div id="application-flow" class="application-flow-hidden">
+
+    <!-- ── PROGRESS BAR ── -->
+    <div class="progress-bar-wrap" style="margin-top:22px;">
+      <div class="pb-step active" id="step-1">
+        <div class="pb-circle" id="pb-circle-1">1</div>
+        <div class="pb-label">Overview</div>
+      </div>
+      <div class="pb-step" id="step-2">
+        <div class="pb-circle" id="pb-circle-2">2</div>
+        <div class="pb-label">Docs</div>
+      </div>
+      <div class="pb-step" id="step-3">
+        <div class="pb-circle" id="pb-circle-3">3</div>
+        <div class="pb-label">Questionnaire</div>
+      </div>
+      <div class="pb-step" id="step-4">
+        <div class="pb-circle" id="pb-circle-4">4</div>
+        <div class="pb-label">Submit</div>
+      </div>
+    </div>
+
+    <!-- JobBuddy upload/questionnaire/submit card -->
+    <div class="jb-header" style="margin-top:0;">
+      <div class="jb-robot">🤖</div>
+      <div class="jb-header-text">
+        <h1>JobBuddy</h1>
+        <p>AI Job Application Assistant</p>
+      </div>
+    </div>
+
+    <div class="card">
+
+      <!-- ── STEP 2: DOCS ── -->
+      <div class="section">
+        <div class="section-title">
+          <div class="section-title__icon">📁</div>
+          <h2>Upload your documents</h2>
+          <div id="docs-check-badge" class="check-badge" style="display:none;">✓</div>
+        </div>
+        <p class="cta-prompt">Upload all three documents below to continue to the next step.</p>
+        <div class="upload-row">
+          <button class="upload-btn" id="btn-resume" onclick="openModal('Resume','📄',this)">
+            <div class="up-icon">⬆</div>
+            <span class="btn-label">Upload Resume</span>
+          </button>
+          <button class="upload-btn" id="btn-cover" onclick="openModal('Cover Letter','✉️',this)">
+            <div class="up-icon">⬆</div>
+            <span class="btn-label">Upload Cover Letter</span>
+          </button>
+          <button class="upload-btn" id="btn-transcript" onclick="openModal('Transcript','🎓',this)">
+            <div class="up-icon">⬆</div>
+            <span class="btn-label">Upload Transcript</span>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- ── STEP 3: QUESTIONNAIRE (slides open after resume uploaded) ── -->
+      <div class="questionnaire-section" id="questionnaire-section">
+        <div class="questionnaire-inner">
+          <div class="section-title">
+            <div class="section-title__icon">📝</div>
+            <h2>Personal Information</h2>
+            <div id="q-check-badge" class="check-badge" style="display:none;">✓</div>
+          </div>
+
+          <div class="q-bot-note">
+            <span class="q-bot-icon">🤖</span>
+            <div class="q-bot-text">
+              Documents uploaded! Fill in your details below to complete your application.
+              <br><span class="q-counter" id="q-counter">0 / 9 fields complete</span>
+            </div>
+          </div>
+
+          <div class="q-grid">
+            <div class="form-group">
+              <label class="form-label" for="q-first">First Name <span class="req">*</span></label>
+              <input class="form-input" id="q-first" type="text" placeholder="Henry" autocomplete="given-name" oninput="checkQuestionnaire()">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="q-last">Last Name <span class="req">*</span></label>
+              <input class="form-input" id="q-last" type="text" placeholder="Le" autocomplete="family-name" oninput="checkQuestionnaire()">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="q-email">Email Address <span class="req">*</span></label>
+              <input class="form-input" id="q-email" type="email" placeholder="henry.le@mail.utoronto.ca" autocomplete="email" oninput="checkQuestionnaire()">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="q-phone">Phone Number <span class="req">*</span></label>
+              <input class="form-input" id="q-phone" type="tel" placeholder="(416) 555-0123" autocomplete="tel" oninput="checkQuestionnaire()">
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="q-address">Street Address <span class="req">*</span></label>
+              <input class="form-input" id="q-address" type="text" placeholder="123 St. George Street" autocomplete="street-address" oninput="checkQuestionnaire()">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="q-city">City <span class="req">*</span></label>
+              <input class="form-input" id="q-city" type="text" placeholder="Toronto" autocomplete="address-level2" oninput="checkQuestionnaire()">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="q-postal">Postal Code <span class="req">*</span></label>
+              <input class="form-input" id="q-postal" type="text" placeholder="M5S 1A1" maxlength="7" oninput="checkQuestionnaire()">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="q-province">Province <span class="req">*</span></label>
+              <div class="form-select-wrap">
+                <select class="form-select form-input" id="q-province" onchange="checkQuestionnaire()">
+                  <option value="">Select province…</option>
+                  <option value="ON">Ontario</option>
+                  <option value="BC">British Columbia</option>
+                  <option value="AB">Alberta</option>
+                  <option value="QC">Québec</option>
+                  <option value="MB">Manitoba</option>
+                  <option value="SK">Saskatchewan</option>
+                  <option value="NS">Nova Scotia</option>
+                  <option value="NB">New Brunswick</option>
+                  <option value="NL">Newfoundland &amp; Labrador</option>
+                  <option value="PE">Prince Edward Island</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="q-eligible">Work Eligible in Canada? <span class="req">*</span></label>
+              <div class="form-select-wrap">
+                <select class="form-select form-input" id="q-eligible" onchange="checkQuestionnaire()">
+                  <option value="">Select…</option>
+                  <option value="citizen">Yes – Citizen / PR</option>
+                  <option value="permit">Yes – Work Permit</option>
+                  <option value="student">Yes – Student Visa</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="q-linkedin">LinkedIn Profile <span class="opt">(optional)</span></label>
+              <input class="form-input" id="q-linkedin" type="url" placeholder="https://linkedin.com/in/yourprofile">
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="q-note">Additional Notes <span class="opt">(optional)</span></label>
+              <input class="form-input" id="q-note" type="text" placeholder="Anything else you'd like the employer to know…">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STEP 4: SUBMIT ── -->
+      <div class="submit-section" id="submit-section">
+        <div class="submit-inner" id="submit-inner">
+          <div class="submit-summary">
+            <strong>🎉 You're all set, Henry!</strong>
+            Your resume and personal details are ready. Review everything above, then submit your application to <strong>LMC Healthcare – Head Office</strong>.
+          </div>
+          <button class="btn-submit-final" id="btn-submit-final" onclick="handleFinalSubmit()">
+            <span class="submit-icon">🚀</span>
+            Submit Application to LMC Healthcare
+          </button>
+        </div>
+        <div class="success-banner" id="success-banner">
+          <div class="success-icon">✅</div>
+          <div class="success-title">Application Submitted!</div>
+          <div class="success-sub">LMC Healthcare will be in touch. Best of luck, Henry! 🎓</div>
+        </div>
+      </div>
+
+    </div><!-- /card -->
+
+    </div><!-- /application-flow -->
+
+    <!-- ── JOBBUDDY CHAT BAR ── -->
+    <div class="chat-bar" id="msg-row" style="display:none;">
+      <div class="chat-bar-inner">
+        <div class="chat-bar-robot">🤖</div>
+        <input class="chat-bar-input" id="chat-input" type="text" placeholder="Ask JobBuddy about this job or your application…" autocomplete="off"
+          onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="chat-bar-send" onclick="sendChat()" title="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="chat-suggestions">
+        <span class="chat-suggestion" onclick="sendChatText('What file types can I upload?')">📎 File types?</span>
+        <span class="chat-suggestion" onclick="sendChatText('What does this job pay?')">💰 Salary?</span>
+        <span class="chat-suggestion" onclick="sendChatText('What are the job requirements?')">📋 Requirements?</span>
+        <span class="chat-suggestion" onclick="sendChatText('How do I submit my application?')">🚀 How to submit?</span>
+        <span class="chat-suggestion" onclick="sendChatText('What documents do I need?')">📁 Documents needed?</span>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── JOBBUDDY CHAT POPUP ── -->
+<div class="chat-popup-overlay" id="chatPopupOverlay" onclick="closeChatPopup(event)">
+  <div class="chat-popup" id="chatPopup">
+    <div class="chat-popup-header">
+      <div class="chat-popup-avatar">🤖</div>
+      <div class="chat-popup-title-block">
+        <div class="chat-popup-title">JobBuddy</div>
+        <div class="chat-popup-subtitle">AI Application Assistant</div>
+      </div>
+      <button class="chat-popup-close" onclick="closeChatPopupBtn()">✕</button>
+    </div>
+    <div class="chat-popup-body" id="chatPopupBody"></div>
+    <div class="chat-popup-footer">
+      <div class="chat-popup-suggestions" id="popupSuggestions"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── UPLOAD MODAL ── -->
+<div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-icon" id="modalIcon">📄</div>
+        <div>
+          <div class="modal-title" id="modalTitle">Upload Resume</div>
+          <div class="modal-subtitle">PDF files only · Max 10 MB</div>
+        </div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="drop-zone" id="dropZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+      <input type="file" id="fileInput" accept=".pdf,application/pdf" onchange="handleFileSelect(event)" />
+      <span class="drop-icon">📂</span>
+      <div class="drop-main">Drag &amp; drop your file here, or <span>browse</span></div>
+      <div class="drop-hint">Supported format: PDF</div>
+    </div>
+    <div class="file-preview" id="filePreview">
+      <div class="file-thumb">📄</div>
+      <div class="file-info">
+        <div class="file-name" id="fileName">document.pdf</div>
+        <div class="file-size" id="fileSize">0 KB</div>
+      </div>
+      <button class="file-remove" onclick="removeFile()" title="Remove">✕</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-upload" id="btnUpload" onclick="confirmUpload()">Upload File</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ── START APPLICATION ── */
+  function startApplication() {
+    const btn = document.getElementById('btn-start-app');
+    btn.textContent = '✓ Application Started';
+    btn.classList.add('started');
+    const flow = document.getElementById('application-flow');
+    flow.classList.add('revealed');
+    document.getElementById('msg-row').style.display = 'flex';
+    setTimeout(() => flow.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+  }
+
+  /* ── STATE ── */
+  const uploaded = { resume: false, cover: false, transcript: false };
+  const REQUIRED_Q = ['q-first','q-last','q-email','q-phone','q-address','q-city','q-postal','q-province','q-eligible'];
+  let currentStep = 1;
+  let qDone = false;
+  let currentBtn = null;
+  let selectedFile = null;
+
+  /* ── PROGRESS HELPERS ── */
+  function setStepCompleted(n) {
+    const el = document.getElementById('step-' + n);
+    el.classList.remove('active');
+    el.classList.add('completed');
+    document.getElementById('pb-circle-' + n).textContent = '✓';
+  }
+
+  function setStepActive(n) {
+    const el = document.getElementById('step-' + n);
+    el.classList.remove('completed');
+    el.classList.add('active');
+    if (!['✓'].includes(document.getElementById('pb-circle-' + n).textContent)) {
+      document.getElementById('pb-circle-' + n).textContent = String(n);
+    }
+    currentStep = n;
+  }
+
+  /* ── DOCS LOGIC ── */
+  function onDocUploaded() {
+    const allDocs = uploaded.resume && uploaded.cover && uploaded.transcript;
+
+    // Move from step 1 → step 2 as soon as any doc is uploaded
+    if (currentStep === 1 && (uploaded.resume || uploaded.cover || uploaded.transcript)) {
+      setStepCompleted(1);
+      setStepActive(2);
+    }
+
+    // Only open questionnaire once ALL THREE documents are uploaded
+    if (allDocs && currentStep === 2) {
+      setStepCompleted(2);
+      document.getElementById('docs-check-badge').style.display = 'flex';
+      setTimeout(() => {
+        setStepActive(3);
+        openQuestionnaire();
+      }, 280);
+    }
+  }
+
+  function openQuestionnaire() {
+    const qs = document.getElementById('questionnaire-section');
+    qs.classList.add('open');
+    setTimeout(() => qs.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  }
+
+  /* ── QUESTIONNAIRE LOGIC ── */
+  function checkQuestionnaire() {
+    let filled = 0;
+    REQUIRED_Q.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim() !== '') filled++;
+    });
+
+    document.getElementById('q-counter').textContent = filled + ' / ' + REQUIRED_Q.length + ' fields complete';
+
+    if (filled === REQUIRED_Q.length && !qDone) {
+      qDone = true;
+      setStepCompleted(3);
+      document.getElementById('q-check-badge').style.display = 'flex';
+      setTimeout(() => {
+        setStepActive(4);
+        openSubmit();
+      }, 280);
+    } else if (filled < REQUIRED_Q.length && qDone) {
+      // User cleared a required field — roll back
+      qDone = false;
+      const s4 = document.getElementById('step-4');
+      s4.classList.remove('active');
+      document.getElementById('pb-circle-4').textContent = '4';
+      const s3 = document.getElementById('step-3');
+      s3.classList.remove('completed');
+      s3.classList.add('active');
+      document.getElementById('pb-circle-3').textContent = '3';
+      document.getElementById('q-check-badge').style.display = 'none';
+      currentStep = 3;
+      document.getElementById('submit-section').classList.remove('open');
+    }
+  }
+
+  function openSubmit() {
+    const ss = document.getElementById('submit-section');
+    ss.classList.add('open');
+    setTimeout(() => ss.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 160);
+  }
+
+  /* ── FINAL SUBMIT ── */
+  function handleFinalSubmit() {
+    setStepCompleted(4);
+    document.getElementById('submit-inner').style.display = 'none';
+    const banner = document.getElementById('success-banner');
+    banner.classList.add('visible');
+    setTimeout(() => banner.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+  }
+
+  /* ── MODAL ── */
+  function openModal(type, icon, btn) {
+    currentBtn = btn;
+    selectedFile = null;
+    document.getElementById('modalTitle').textContent = 'Upload ' + type;
+    document.getElementById('modalIcon').textContent = icon;
+    document.getElementById('filePreview').classList.remove('visible');
+    document.getElementById('btnUpload').classList.remove('ready');
+    document.getElementById('fileInput').value = '';
+    document.getElementById('modalOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+    currentBtn = null;
+    selectedFile = null;
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+
+  function handleDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+  function handleDragLeave(e) { document.getElementById('dropZone').classList.remove('drag-over'); }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  }
+  function handleFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) processFile(file);
+  }
+
+  function processFile(file) {
+    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) { shakeDropZone(); return; }
+    if (file.size > 10 * 1024 * 1024) { shakeDropZone(); return; }
+    selectedFile = file;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatSize(file.size);
+    document.getElementById('filePreview').classList.add('visible');
+    document.getElementById('btnUpload').classList.add('ready');
+  }
+
+  function removeFile() {
+    selectedFile = null;
+    document.getElementById('filePreview').classList.remove('visible');
+    document.getElementById('btnUpload').classList.remove('ready');
+    document.getElementById('fileInput').value = '';
+  }
+
+  function confirmUpload() {
+    if (!selectedFile || !currentBtn) return;
+    const label = currentBtn.querySelector('.btn-label');
+    const icon = currentBtn.querySelector('.up-icon');
+    currentBtn.classList.add('uploaded');
+    icon.textContent = '✓';
+    label.textContent = selectedFile.name.length > 20 ? selectedFile.name.slice(0, 18) + '…' : selectedFile.name;
+
+    const id = currentBtn.id;
+    if (id === 'btn-resume') uploaded.resume = true;
+    else if (id === 'btn-cover') uploaded.cover = true;
+    else if (id === 'btn-transcript') uploaded.transcript = true;
+
+    closeModal();
+    onDocUploaded();
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function shakeDropZone() {
+    const dz = document.getElementById('dropZone');
+    dz.style.borderColor = '#dc2626'; dz.style.background = '#fef2f2';
+    setTimeout(() => { dz.style.borderColor = ''; dz.style.background = ''; }, 2000);
+    dz.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}], { duration: 350, easing: 'ease-out' });
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeChatPopupBtn(); } });
+
+  /* ══════════════════════════════════════════
+     JOBBUDDY NLP CHAT
+  ══════════════════════════════════════════ */
+  const RESPONSES = [
+    {
+      id: 'file_types',
+      patterns: ['file','upload','pdf','format','type','what can i','accept','supported','extension','doc','docx','word'],
+      tag: '📎 File Uploads',
+      title: 'Supported file types',
+      body: 'JobBuddy accepts <strong>PDF files only</strong> (.pdf) for all document uploads.',
+      bullets: [
+        'Max file size: <strong>10 MB</strong> per document',
+        'Accepted: <strong>Resume</strong>, <strong>Cover Letter</strong>, <strong>Transcript</strong>',
+        'Tip: name your file <code>LastName_FirstName_Resume.pdf</code> for best results',
+        'Make sure the document is readable and not password-protected'
+      ],
+      followups: ['What documents do I need?', 'How do I upload my resume?', 'What does this job pay?']
+    },
+    {
+      id: 'salary',
+      patterns: ['pay','salary','compensation','wage','money','earn','income','how much','$','dollar','rate'],
+      tag: '💰 Compensation',
+      title: 'Salary & Compensation',
+      body: 'This role offers a competitive salary range:',
+      bullets: [
+        '<strong>$90,000 – $120,000 per year</strong>',
+        'Full-time, permanent position',
+        'Benefits package included (details provided at interview stage)',
+        'Located at LMC London — Ontario pay scale applies'
+      ],
+      followups: ['What are the job requirements?', 'What is the job type?', 'How do I submit my application?']
+    },
+    {
+      id: 'requirements',
+      patterns: ['requirement','qualif','need','experience','skill','degree','certif','ocp','licensed','pharmacist','education','background'],
+      tag: '📋 Requirements',
+      title: 'Job Requirements',
+      body: 'To be considered for the Pharmacy Manager role, you should have:',
+      bullets: [
+        'OCP Part A licensed pharmacist <strong>in good standing</strong>',
+        'OCP Injection Certification (current) + First Aid',
+        '2–5 years of Ontario pharmacy practice preferred',
+        'Previous management & retail pharmacy experience required',
+        'Certified Diabetes Educator (CDE) designation preferred',
+        'Kroll proficiency and EMR experience an asset'
+      ],
+      followups: ['What does this job pay?', 'What is the job type?', 'Who is the employer?']
+    },
+    {
+      id: 'documents',
+      patterns: ['document','what do i need','what to upload','resume','cover letter','transcript','how many','need to submit','prepare'],
+      tag: '📁 Documents',
+      title: 'Required Documents',
+      body: 'You need to upload <strong>all three</strong> documents to proceed to the questionnaire:',
+      bullets: [
+        '📄 <strong>Resume</strong> — required to start',
+        '✉️ <strong>Cover Letter</strong> — strongly recommended',
+        '🎓 <strong>Transcript</strong> — required for this posting'
+      ],
+      followups: ['What file types can I upload?', 'How do I upload my resume?', 'How do I submit my application?']
+    },
+    {
+      id: 'how_submit',
+      patterns: ['submit','how to apply','apply','next step','finish','complete','done','send application','final'],
+      tag: '🚀 Submitting',
+      title: 'How to Submit',
+      body: 'Follow these steps to submit your application:',
+      bullets: [
+        '<strong>Step 1 — Overview:</strong> Review the job information',
+        '<strong>Step 2 — Docs:</strong> Upload your Resume, Cover Letter & Transcript',
+        '<strong>Step 3 — Questionnaire:</strong> Fill in your personal information',
+        '<strong>Step 4 — Submit:</strong> Hit the red Submit button to send your application to LMC Healthcare'
+      ],
+      followups: ['What documents do I need?', 'What file types can I upload?', 'What does this job pay?']
+    },
+    {
+      id: 'job_type',
+      patterns: ['job type','full time','part time','contract','permanent','hours','schedule','shift','work hours','temporary'],
+      tag: '⏰ Job Type',
+      title: 'Employment Type',
+      body: 'This is a <strong>full-time, permanent</strong> position:',
+      bullets: [
+        'Type: <strong>Full Time Immediate</strong>',
+        'Contract: <strong>Permanent</strong> — 1 position available',
+        'Start: as soon as possible',
+        'Location: LMC Healthcare, London Ontario (on-site)'
+      ],
+      followups: ['What does this job pay?', 'Who is the employer?', 'What are the job requirements?']
+    },
+    {
+      id: 'employer',
+      patterns: ['company','employer','lmc','who is','organization','clinic','healthcare','about the company','where','location'],
+      tag: '🏢 Employer',
+      title: 'About LMC Healthcare',
+      body: 'LMC Healthcare is a leading Canadian specialist healthcare provider:',
+      bullets: [
+        "Canada's <strong>largest specialist care provider</strong> in diabetes, endocrinology & metabolism",
+        'LMC Pharmacy is consultation-based, co-located within LMC Healthcare clinics',
+        'This role is based at the <strong>LMC London, Ontario</strong> location',
+        'Pharmacists collaborate directly with endocrinologists and clinic teams'
+      ],
+      followups: ['What are the job requirements?', 'What does this job pay?', 'What is the job type?']
+    },
+    {
+      id: 'deadline',
+      patterns: ['deadline','when','due','expire','last day','how long','days remaining','closing'],
+      tag: '⏱ Deadline',
+      title: 'Application Deadline',
+      body: 'Don\'t miss the window to apply!',
+      bullets: [
+        'Deadline: <strong>June 26, 2025</strong>',
+        '<strong>98 days remaining</strong> as of today',
+        'Applications are reviewed on a rolling basis — applying early is recommended',
+        'Make sure all documents are uploaded before the deadline'
+      ],
+      followups: ['What documents do I need?', 'How do I submit my application?']
+    },
+    {
+      id: 'progress',
+      patterns: ['progress','step','bar','tracker','where am i','stage','track'],
+      tag: '📊 Progress',
+      title: 'Your Application Progress',
+      body: 'The progress bar at the top tracks your 4 steps:',
+      bullets: [
+        '<strong>1 — Overview:</strong> Review job info ✓',
+        '<strong>2 — Docs:</strong> Upload all 3 documents',
+        '<strong>3 — Questionnaire:</strong> Fill in personal info',
+        '<strong>4 — Submit:</strong> Send your application'
+      ],
+      followups: ['What documents do I need?', 'How do I submit my application?']
+    }
+  ];
+
+  const FALLBACK = {
+    tag: '🤔 Not sure',
+    title: "I'm not sure about that one",
+    body: 'I\'m best at answering questions about this job posting. Here are some things I can help with:',
+    bullets: [
+      'File types & upload requirements',
+      'Salary & compensation details',
+      'Job requirements & qualifications',
+      'How to complete & submit your application',
+      'Employer info & job type'
+    ],
+    followups: ['What file types can I upload?', 'What does this job pay?', 'What are the job requirements?']
+  };
+
+  function matchResponse(text) {
+    const lower = text.toLowerCase();
+    let best = null; let bestScore = 0;
+    for (const r of RESPONSES) {
+      const score = r.patterns.filter(p => lower.includes(p)).length;
+      if (score > bestScore) { bestScore = score; best = r; }
+    }
+    return bestScore > 0 ? best : null;
+  }
+
+  function sendChat() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    sendChatText(text);
+  }
+
+  function sendChatText(text) {
+    openChatPopup(text);
+  }
+
+  function openChatPopup(userText) {
+    const overlay = document.getElementById('chatPopupOverlay');
+    const body = document.getElementById('chatPopupBody');
+    body.innerHTML = '';
+
+    // User bubble
+    body.innerHTML += `
+      <div class="chat-bubble-wrap user">
+        <div class="bubble-avatar">👤</div>
+        <div class="chat-bubble">${escHtml(userText)}</div>
+      </div>`;
+
+    // Typing indicator
+    const typingId = 'typing-' + Date.now();
+    body.innerHTML += `
+      <div class="chat-bubble-wrap" id="${typingId}">
+        <div class="bubble-avatar">🤖</div>
+        <div class="chat-bubble">
+          <div class="typing-bubble">
+            <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>`;
+
+    overlay.classList.add('open');
+    body.scrollTop = body.scrollHeight;
+
+    setTimeout(() => {
+      const typingEl = document.getElementById(typingId);
+      if (typingEl) typingEl.remove();
+
+      const match = matchResponse(userText) || FALLBACK;
+      const bulletsHtml = match.bullets
+        ? '<ul>' + match.bullets.map(b => `<li>${b}</li>`).join('') + '</ul>'
+        : '';
+
+      body.innerHTML += `
+        <div class="chat-bubble-wrap">
+          <div class="bubble-avatar">🤖</div>
+          <div class="chat-bubble">
+            <span class="bubble-tag">${match.tag}</span>
+            <strong>${match.title}</strong>
+            <span>${match.body}</span>
+            ${bulletsHtml}
+          </div>
+        </div>`;
+      body.scrollTop = body.scrollHeight;
+
+      // Followup suggestions
+      const suggs = document.getElementById('popupSuggestions');
+      suggs.innerHTML = (match.followups || [])
+        .map(f => `<span class="popup-suggestion" onclick="popupFollowup('${escAttr(f)}')">${f}</span>`)
+        .join('');
+    }, 900);
+  }
+
+  function popupFollowup(text) {
+    const body = document.getElementById('chatPopupBody');
+
+    // User bubble
+    body.innerHTML += `
+      <div class="chat-bubble-wrap user">
+        <div class="bubble-avatar">👤</div>
+        <div class="chat-bubble">${escHtml(text)}</div>
+      </div>`;
+
+    const typingId = 'typing-' + Date.now();
+    body.innerHTML += `
+      <div class="chat-bubble-wrap" id="${typingId}">
+        <div class="bubble-avatar">🤖</div>
+        <div class="chat-bubble">
+          <div class="typing-bubble">
+            <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+          </div>
+        </div>
+      </div>`;
+    body.scrollTop = body.scrollHeight;
+
+    setTimeout(() => {
+      const typingEl = document.getElementById(typingId);
+      if (typingEl) typingEl.remove();
+      const match = matchResponse(text) || FALLBACK;
+      const bulletsHtml = match.bullets
+        ? '<ul>' + match.bullets.map(b => `<li>${b}</li>`).join('') + '</ul>'
+        : '';
+      body.innerHTML += `
+        <div class="chat-bubble-wrap">
+          <div class="bubble-avatar">🤖</div>
+          <div class="chat-bubble">
+            <span class="bubble-tag">${match.tag}</span>
+            <strong>${match.title}</strong>
+            <span>${match.body}</span>
+            ${bulletsHtml}
+          </div>
+        </div>`;
+      body.scrollTop = body.scrollHeight;
+      const suggs = document.getElementById('popupSuggestions');
+      suggs.innerHTML = (match.followups || [])
+        .map(f => `<span class="popup-suggestion" onclick="popupFollowup('${escAttr(f)}')">${f}</span>`)
+        .join('');
+    }, 750);
+  }
+
+  function closeChatPopupBtn() {
+    document.getElementById('chatPopupOverlay').classList.remove('open');
+  }
+  function closeChatPopup(e) {
+    if (e.target === document.getElementById('chatPopupOverlay')) closeChatPopupBtn();
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function escAttr(s) {
+    return s.replace(/'/g,"\\'");
+  }
+</script>
+</body>
+</html>
